@@ -1,81 +1,40 @@
-# DX Access: сайт и Telegram-бот
+# DX Access guide
 
-Сайт открывает инструкцию только после проверки одноразового кода `DX-…`. Бот выдаёт коды только владельцу. Коды хранятся в Cloudflare D1 в виде SHA-256-хэшей.
+Responsive FreeLLMAPI setup guide with a Node.js server. The Telegram bot issues `DX-…` one-time codes to the configured owner; buyers redeem each code once to unlock the OS-specific guide. There is no web admin panel.
 
-## Где находится токен бота
+## Configure
 
-Токен **не вставляется в `worker.js` или `wrangler.toml`**. Он хранится как секрет Cloudflare Worker. В PowerShell открой папку `bot` и выполни:
+Set these environment variables before starting the server:
 
-```powershell
-npx.cmd wrangler secret put BOT_TOKEN
+- `TELEGRAM_BOT_TOKEN`: token for the Telegram bot, stored only on the server.
+- `TELEGRAM_ADMIN_IDS`: comma-separated numeric Telegram user IDs allowed to issue codes and view statistics.
+- `ALLOWED_ORIGINS`: comma-separated site origins allowed to call the API. Defaults include the current GitHub Pages origin and localhost.
+- `HOST`: bind address, defaults to `127.0.0.1`.
+- `PORT`: port, defaults to `8080`.
+
+Edit `config.js` to add the YouTube and support links. Add the OS instructions to `data/guides.json`; keep the `data` directory private and out of a public GitHub repository. The server blocks direct requests to `/data`.
+
+## Telegram bot commands
+
+In a private chat with the configured bot:
+
+- `/code ORDER-ID` creates a one-time `DX-…` code and records the order reference.
+- `/stats` reports issued, redeemed, and unused code counts.
+
+Only Telegram user IDs listed in `TELEGRAM_ADMIN_IDS` can issue codes or view statistics. A code is accepted by the website only if this Telegram bot created it. The server stores hashes, order references, and redemption timestamps; it does not collect buyer names, IPs, or device data. Redemption logs show that a code was accepted, not that setup or API usage was completed.
+
+## Run
+
+Requires Node.js 20+. On PowerShell:
+
+```json
+ $env:TELEGRAM_BOT_TOKEN = "bot-token-from-botfather"
+ $env:TELEGRAM_ADMIN_IDS = "your-numeric-telegram-user-id"
+ node .\server.mjs
 ```
 
-Когда появится запрос, вставь токен от BotFather в терминал. Не добавляй его в GitHub, сайт или сообщения. Остальные секреты задаются так же:
+Open `http://127.0.0.1:8080/` for the buyer page. Keep the terminal and server running. Do not publish the bot token.
 
-```powershell
-npx.cmd wrangler secret put OWNER_ID
-npx.cmd wrangler secret put WEBHOOK_SECRET
-```
+The buyer page calls `POST /api/redeem`; a valid Telegram-issued code is marked used and receives a 30-minute session token. `GET /api/guide?os=windows|mac|linux` requires that token. GitHub Pages hosts only the static page; the Node server must also be reachable over HTTPS and `config.js` must point `verifyEndpoint` to its public base URL. A local `127.0.0.1` address only works on the computer running the server.
 
-`OWNER_ID` — твой числовой Telegram ID. Узнай его у доверенного сервиса просмотра собственного Telegram ID, затем введи только в запрос `wrangler`. `WEBHOOK_SECRET` придумай сам: латинские буквы, цифры, дефис или подчёркивание. Его нужно будет ввести повторно при настройке Telegram webhook.
-
-## Первичная настройка Worker и базы
-
-Нужны Node.js и аккаунт Cloudflare. Команды ниже запускай в PowerShell:
-
-```powershell
-cd "C:\Users\pc\Downloads\Telegram Desktop\free-claude-code\free-claude-code\bot"
-npm.cmd install --global wrangler
-npx.cmd wrangler login
-npx.cmd wrangler d1 create free-claude-code-codes
-```
-
-Команда создания базы покажет её `database_id`. Вставь этот ID вместо `REPLACE_WITH_D1_DATABASE_ID` в `wrangler.toml`. В этом же файле замени:
-
-- `SITE_ORIGIN` на начало адреса GitHub Pages, например `https://твой-ник.github.io`;
-- `SITE_URL` на полный адрес опубликованной страницы, например `https://твой-ник.github.io/имя-репозитория/`.
-
-Создай таблицу кодов и опубликуй Worker:
-
-```powershell
-npx.cmd wrangler d1 execute free-claude-code-codes --remote --file=./schema.sql
-npx.cmd wrangler deploy
-npx.cmd wrangler secret put BOT_TOKEN
-npx.cmd wrangler secret put OWNER_ID
-npx.cmd wrangler secret put WEBHOOK_SECRET
-```
-
-Сначала `deploy` создаст Worker. При каждом `secret put` Wrangler запросит значение скрытым вводом и опубликует обновлённую версию. Адрес Worker будет показан после первого `deploy`.
-
-## Настройка адреса сайта
-
-Открой `site/config.js` и впиши адрес Worker в `apiBase`, без завершающего слэша:
-
-```js
-apiBase: "https://ИМЯ-WORKER.ТВОЙ-ПРОФИЛЬ.workers.dev",
-```
-
-Чтобы поставить свой ролик, впиши его адрес в `videoUrl`. Если оставить поле пустым, кнопка видео ведёт на поиск YouTube по FreeLLMAPI и Claude Code. Кнопка скачивания ведёт на официальные релизы FreeLLMAPI.
-
-Файл `.github/workflows/pages.yml` публикует папку `site` в GitHub Pages при push в `main`. В настройках репозитория открой **Settings → Pages**, выбери источник **GitHub Actions**, затем проверь завершение workflow на вкладке **Actions**. После публикации укажи origin страницы в `SITE_ORIGIN` в `bot/wrangler.toml` и снова выполни `npx.cmd wrangler deploy`, чтобы Worker разрешил запросы именно с этого сайта.
-
-## Установка Telegram webhook
-
-После деплоя Worker задай Telegram webhook, подставив адрес своего Worker. PowerShell попросит токен и секрет скрытым вводом; не вставляй их в команду или переписку:
-
-```powershell
-$tokenSecure = Read-Host "Токен BotFather" -AsSecureString
-$token = [Net.NetworkCredential]::new('', $tokenSecure).Password
-$secretSecure = Read-Host "WEBHOOK_SECRET" -AsSecureString
-$hookSecret = [Net.NetworkCredential]::new('', $secretSecure).Password
-$hookUrl = Read-Host "HTTPS-адрес Worker"
-$payload = @{ url = $hookUrl; secret_token = $hookSecret } | ConvertTo-Json
-Invoke-RestMethod -Uri "https://api.telegram.org/bot$token/setWebhook" -Method Post -ContentType "application/json" -Body $payload
-Remove-Variable token, hookSecret, tokenSecure, secretSecure, payload
-```
-
-Напиши своему боту `/start` и нажми «Создать DX-код». Для остальных аккаунтов бот не показывает меню и не создаёт коды. Сайт принимает только активный код из базы, и код помечается использованным при успешном открытии инструкции.
-
-## Проверка состояния
-
-Открой `https://ИМЯ-WORKER.ТВОЙ-ПРОФИЛЬ.workers.dev/health`. Ответ `{"ok":true}` означает, что Worker запущен. Для проверки кода открой опубликованный GitHub Pages сайт и введи тестовый DX-код, созданный ботом.
+This project includes code issuance and redemption, but FunPay auto-delivery does not call it automatically. Generate a code per purchase and paste it into the delivery message unless the delivery service supports calling this server's issuance API (not implemented here). Do not put provider credentials or the admin password in the repository.
