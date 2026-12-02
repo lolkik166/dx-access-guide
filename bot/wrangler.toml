@@ -1,0 +1,13 @@
+name = "free-claude-code-bot"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Replace these placeholders before deploying.
+SITE_ORIGIN = "https://YOUR-NAME.github.io"
+SITE_URL = "https://YOUR-NAME.github.io/YOUR-REPOSITORY/"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "free-claude-code-codes"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

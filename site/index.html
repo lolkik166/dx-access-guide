@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#070a0d" />
+  <meta name="description" content="Пошаговая настройка Claude Code через FreeLLMAPI." />
+  <title>DX ACCESS // Claude Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div class="scanline" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="DX Access — вверх"><span class="brand-icon">DX</span><span>ACCESS<span class="accent">_</span></span></a>
+    <span class="online"><i></i> SECURE GUIDE</span>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="terminal-label"><span>SYS://DX-GATEWAY</span><span>BUILD 01.26</span></div>
+      <p class="eyebrow"><span class="pulse"></span> PRIVATE ACCESS REQUIRED</p>
+      <h1>Твой доступ.<br /><span>Твоя настройка.</span></h1>
+      <p class="intro">Введи одноразовый код <b class="mono">DX-</b> из сообщения. После проверки откроется инструкция для Claude Code.</p>
+      <div class="hero-actions">
+        <a class="action action-video" href="https://www.youtube.com/results?search_query=FreeLLMAPI+Claude+Code+setup" target="_blank" rel="noopener noreferrer"><span>▶</span> Смотреть видео <b>↗</b></a>
+        <a class="action action-download" href="https://github.com/tashfeenahmed/freellmapi/releases/latest" target="_blank" rel="noopener noreferrer"><span>↓</span> Скачать FreeLLMAPI <b>↗</b></a>
+      </div>
+      <p class="tiny-note">Кнопка видео открывает поиск YouTube. Ссылку на конкретный ролик можно подставить в <span class="mono">site/config.js</span>.</p>
+    </section>
+
+    <section class="gate panel" id="gate">
+      <div class="panel-head"><span class="signal">01</span><div><p class="eyebrow">ACCESS CHECK</p><h2>Проверка ключа</h2></div><span class="lock" aria-hidden="true">⌑</span></div>
+      <p class="muted">Вставь код целиком. Он должен начинаться с <code>DX-</code>.</p>
+      <form id="access-form" novalidate>
+        <label class="field-label" for="access-code">ОДНОРАЗОВЫЙ КОД</label>
+        <div class="input-row"><span class="input-prefix">DX-</span><input id="access-code" type="password" inputmode="text" autocomplete="one-time-code" placeholder="Вставь оставшуюся часть кода" maxlength="23" aria-describedby="form-message" required /><button class="show-code" id="toggle-code" type="button">ПОКАЗАТЬ</button></div>
+        <button class="submit" type="submit"><span class="button-caption">Проверить ключ</span><span class="button-arrow">↗</span></button>
+        <p class="message" id="form-message" role="status" aria-live="polite"></p>
+      </form>
+      <div class="gate-foot"><span class="small-lock">◈</span> Код одноразовый. Не отправляй его посторонним.</div>
+    </section>
+
+    <section class="guide hidden" id="guide" aria-live="polite">
+      <div class="guide-title"><p class="eyebrow"><span class="pulse"></span> ACCESS GRANTED</p><h2 id="guide-heading">Инструкция открыта</h2><p class="muted">Выбери шаг и повторяй на своём компьютере.</p></div>
+      <div id="guide-steps" class="guide-steps"></div>
+      <div id="guide-note" class="guide-note"></div>
+    </section>
+    <footer><span class="mono">DX ACCESS // END OF TRANSMISSION</span></footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
