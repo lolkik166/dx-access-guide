@@ -1,159 +1,160 @@
-const config = window.DX_SITE_CONFIG || {};
+const config = window.DX_CONFIG || {};
+const apiBase = String(config.apiBase || "").trim().replace(/\/$/, "");
 const form = document.querySelector("#access-form");
-const keyInput = document.querySelector("#access-key");
+const input = document.querySelector("#access-code");
 const message = document.querySelector("#form-message");
-const submitButton = form.querySelector("button[type='submit']");
-const guide = document.querySelector("#guide");
-const panel = document.querySelector("#guide-panel");
-const osButtons = [...document.querySelectorAll(".os-option")];
-const localHosts = new Set(["localhost", "127.0.0.1"]);
-const apiBase = (config.verifyEndpoint || (localHosts.has(location.hostname) ? location.origin : "")).replace(/\/$/, "");
-let sessionToken = "";
+const submit = form.querySelector("button[type=submit]");
+const stepsRoot = document.querySelector("#guide-steps");
 
-const releaseUrl = "https://github.com/tashfeenahmed/freellmapi/releases/latest";
-const repoUrl = "https://github.com/tashfeenahmed/freellmapi";
+function setMessage(text, kind = "error") {
+  message.textContent = text;
+  message.className = `message ${kind}`;
+}
 
-function renderGuide(data) {
-  panel.replaceChildren();
-  const top = document.createElement("div");
-  top.className = "panel-top";
-  const title = document.createElement("div");
-  title.className = "panel-title";
-  title.textContent = data.title || "Инструкция";
-  const repository = document.createElement("a");
-  repository.className = "release-link";
-  repository.href = repoUrl;
-  repository.target = "_blank";
-  repository.rel = "noreferrer";
-  repository.textContent = "Открыть GitHub проекта ↗";
-  top.append(title, repository);
-  panel.append(top);
+function cleanCode(value) {
+  return value.trim().toUpperCase().replace(/^DX-/, "").replace(/[^A-Z0-9]/g, "");
+}
 
-  const steps = document.createElement("div");
-  steps.className = "steps";
-  (Array.isArray(data.steps) ? data.steps : []).forEach((item, index) => {
-    const article = document.createElement("article");
-    article.className = "step";
+input.addEventListener("input", () => {
+  const cleaned = cleanCode(input.value);
+  if (input.value !== cleaned) input.value = cleaned;
+});
+
+document.querySelector("#toggle-code").addEventListener("click", (event) => {
+  const reveal = input.type === "password";
+  input.type = reveal ? "text" : "password";
+  event.currentTarget.textContent = reveal ? "СКРЫТЬ" : "ПОКАЗАТЬ";
+});
+
+function renderGuide(guide) {
+  document.querySelector("#guide-heading").textContent = guide.title || "Инструкция открыта";
+  stepsRoot.replaceChildren();
+  (Array.isArray(guide.steps) ? guide.steps : []).forEach((step, index) => {
+    const card = document.createElement("article");
+    card.className = "step-card";
     const number = document.createElement("span");
-    number.className = "step-num";
+    number.className = "step-index mono";
     number.textContent = String(index + 1).padStart(2, "0");
-    const body = document.createElement("div");
+    const content = document.createElement("div");
+    content.className = "step-content";
     const heading = document.createElement("h3");
-    heading.textContent = item.title || `Шаг ${index + 1}`;
-    const text = document.createElement("p");
-    text.textContent = item.text || "";
-    body.append(heading, text);
-    if (item.url && item.linkLabel) {
+    heading.textContent = step.title || `Шаг ${index + 1}`;
+    const paragraph = document.createElement("p");
+    paragraph.textContent = step.text || "";
+    content.append(heading, paragraph);
+    if (step.link?.url && step.link?.label) {
       const link = document.createElement("a");
-      link.href = item.url;
+      link.href = step.link.url;
       link.target = "_blank";
-      link.rel = "noreferrer";
-      link.textContent = item.linkLabel;
-      text.append(" ", link);
+      link.rel = "noopener noreferrer";
+      link.className = "step-link";
+      link.textContent = step.link.label;
+      content.append(link);
     }
-    article.append(number, body);
-    steps.append(article);
+    if (step.command) {
+      const command = document.createElement("div");
+      command.className = "command-line";
+      const code = document.createElement("code");
+      code.textContent = step.command;
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "copy-command";
+      copy.textContent = "КОПИРОВАТЬ";
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(step.command);
+          copy.textContent = "СКОПИРОВАНО ✓";
+        } catch {
+          copy.textContent = "ВЫДЕЛИ И СКОПИРУЙ";
+        }
+        setTimeout(() => { copy.textContent = "КОПИРОВАТЬ"; }, 1800);
+      });
+      command.append(code, copy);
+      content.append(command);
+    }
+    card.append(number, content);
+    stepsRoot.append(card);
   });
-  panel.append(steps);
-
-  const note = document.createElement("div");
-  note.className = "note-box";
-  note.textContent = data.note || "Пользуйтесь только ключом и адресом, которые указаны в вашем сообщении после покупки.";
-  panel.append(note);
+  const note = document.querySelector("#guide-note");
+  note.textContent = guide.note || "";
+  document.querySelector("#gate").classList.add("hidden");
+  document.querySelector("#guide").classList.remove("hidden");
+  document.querySelector("#guide").scrollIntoView({ behavior: "smooth", block: "start" });
 }
-
-async function loadGuide(os) {
-  if (!sessionToken || !apiBase) return;
-  panel.innerHTML = '<div class="panel-title">Загружаем инструкцию…</div>';
-  try {
-    const response = await fetch(`${apiBase}/guide?os=${encodeURIComponent(os)}`, {
-      headers: { Authorization: `Bearer ${sessionToken}` }
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || "Инструкция временно недоступна.");
-    renderGuide(data);
-  } catch (error) {
-    panel.textContent = error.message || "Не удалось загрузить инструкцию. Попробуйте ещё раз.";
-  }
-}
-
-osButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    osButtons.forEach((item) => {
-      const active = item === button;
-      item.classList.toggle("active", active);
-      item.setAttribute("aria-selected", String(active));
-    });
-    loadGuide(button.dataset.os);
-  });
-});
-
-document.querySelector("#toggle-key").addEventListener("click", (event) => {
-  const visible = keyInput.type === "text";
-  keyInput.type = visible ? "password" : "text";
-  event.currentTarget.textContent = visible ? "Показать" : "Скрыть";
-});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  message.textContent = "";
-  const key = keyInput.value.trim();
-  if (!key) {
-    message.textContent = "Вставьте ключ доступа из сообщения после покупки.";
-    keyInput.focus();
-    return;
-  }
-  if (location.protocol === "file:") {
-    message.textContent = "Сначала запустите сайт через сервер — локальный файл не может проверить код.";
+  setMessage("");
+  const suffix = cleanCode(input.value);
+  if (!/^DX-[A-HJ-NP-Z2-9]{20}$/.test(`DX-${suffix}`)) {
+    setMessage("Проверь код: после DX- должно быть 20 символов.");
+    input.focus();
     return;
   }
   if (!apiBase) {
-    message.textContent = "Сервер проверки ещё не подключён к сайту. Попробуйте позже.";
+    setMessage("Сайт ещё не соединён с сервером проверки. Владелец должен настроить адрес Worker в config.js.");
     return;
   }
-  submitButton.disabled = true;
-  submitButton.querySelector("span").textContent = "Проверяем ключ…";
+
+  submit.disabled = true;
+  submit.querySelector(".button-caption").textContent = "Сверяю с базой…";
+  setMessage("Подключаюсь к серверу проверки…", "pending");
   try {
-    const response = await fetch(`${apiBase}/redeem`, {
+    const response = await fetch(`${apiBase}/api/redeem`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key })
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: `DX-${suffix}` }),
     });
-    const result = await response.json();
-    keyInput.value = "";
-    if (!response.ok || result.valid !== true || !result.sessionToken) {
-      message.textContent = result.message || "Ключ недействителен или уже использован. Проверьте сообщение после покупки.";
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.valid !== true || !result.guide) {
+      setMessage(result.message || `Проверка не пройдена (ответ сервера ${response.status}).`);
       return;
     }
-    sessionToken = result.sessionToken;
-    document.querySelector("#access-card").classList.add("hidden");
-    guide.classList.remove("hidden");
-    guide.scrollIntoView({ behavior: "smooth", block: "start" });
-    await loadGuide(document.querySelector(".os-option.active").dataset.os);
+    setMessage("Код принят. Открываю инструкцию…", "success");
+    input.value = "";
+    renderGuide(result.guide);
   } catch {
-    message.textContent = "Не удалось связаться с сервером проверки. Попробуйте ещё раз позже.";
+    setMessage("Сервер проверки недоступен. Проверь интернет, адрес Worker и его статус.");
   } finally {
-    submitButton.disabled = false;
-    submitButton.querySelector("span").textContent = "Открыть инструкцию";
+    submit.disabled = false;
+    submit.querySelector(".button-caption").textContent = "Проверить ключ";
   }
-});
-
-document.querySelector("#lock-guide").addEventListener("click", () => {
-  sessionToken = "";
-  guide.classList.add("hidden");
-  document.querySelector("#access-card").classList.remove("hidden");
-  keyInput.value = "";
-  panel.replaceChildren();
-  document.querySelector("#access-card").scrollIntoView({ behavior: "smooth", block: "center" });
 });
 
 if (config.videoUrl) {
-  const videoLink = document.querySelector("#video-link");
-  videoLink.href = config.videoUrl;
-  videoLink.target = "_blank";
-  videoLink.rel = "noreferrer";
-  videoLink.innerHTML = "Смотреть видео <span>↗</span>";
-  videoLink.classList.remove("disabled");
-  videoLink.removeAttribute("aria-disabled");
+  const video = document.querySelector(".action-video");
+  video.href = config.videoUrl;
+  video.setAttribute("aria-label", "Открыть видеоинструкцию");
 }
-if (config.supportUrl) document.querySelector("#support-link").href = config.supportUrl;
+
+// Subtle matrix rain, disabled when the visitor prefers reduced motion.
+const canvas = document.querySelector("#matrix");
+const context = canvas.getContext("2d");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let drops = [];
+function resizeCanvas() {
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = innerWidth * ratio;
+  canvas.height = innerHeight * ratio;
+  canvas.style.width = `${innerWidth}px`;
+  canvas.style.height = `${innerHeight}px`;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  drops = Array.from({ length: Math.ceil(innerWidth / 22) }, () => Math.random() * -40);
+}
+function paintRain() {
+  context.fillStyle = "rgba(7, 10, 13, .12)";
+  context.fillRect(0, 0, innerWidth, innerHeight);
+  context.fillStyle = "#49f2a4";
+  context.font = "12px monospace";
+  drops.forEach((drop, index) => {
+    context.fillText(Math.random() > .5 ? "1" : "0", index * 22, drop * 18);
+    if (drop * 18 > innerHeight && Math.random() > .98) drops[index] = 0;
+    drops[index] += .35;
+  });
+  requestAnimationFrame(paintRain);
+}
+if (!reducedMotion) {
+  resizeCanvas();
+  addEventListener("resize", resizeCanvas);
+  paintRain();
+} else canvas.hidden = true;
