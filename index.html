@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101114" />
+    <meta name="description" content="Пошаговое подключение FreeLLMAPI и Claude Code." />
+    <title>DX Access — инструкция по подключению</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="DX Access — главная">
+        <span class="brand-mark">DX</span><span>ACCESS<span class="brand-dot">.</span></span>
+      </a>
+      <span class="topbar-note"><span class="status-dot"></span> Гид по подключению</span>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="eyebrow"><span class="eyebrow-line"></span> Быстрый старт</div>
+        <h1>Подключение<br /><span class="muted-title">без лишней сложности.</span></h1>
+        <p class="hero-copy">Введите ключ доступа из сообщения после покупки — откроется инструкция для вашей системы.</p>
+      </section>
+
+      <section class="access-card" id="access-card" aria-labelledby="access-title">
+        <div class="card-index">01 <span>/ ДОСТУП</span></div>
+        <h2 id="access-title">Ключ уже у вас?</h2>
+        <p class="card-copy">Вставьте ключ из сообщения с авто-выдачей. Он нужен, чтобы открыть инструкцию.</p>
+        <form id="access-form" novalidate>
+          <label class="sr-only" for="access-key">Ключ доступа</label>
+          <div class="input-wrap">
+            <span class="key-icon" aria-hidden="true">⌘</span>
+            <input id="access-key" name="key" type="password" autocomplete="one-time-code" placeholder="Вставьте ключ доступа" required />
+            <button class="visibility-button" type="button" id="toggle-key" aria-label="Показать ключ">Показать</button>
+          </div>
+          <button class="primary-button" type="submit"><span>Открыть инструкцию</span><span class="button-arrow">↗</span></button>
+          <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+        </form>
+        <div class="privacy-note"><span class="lock-icon">◈</span> Ключ проверяется сервером и не показывается на странице.</div>
+      </section>
+
+      <section class="guide hidden" id="guide" aria-labelledby="guide-title">
+        <div class="guide-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> Доступ подтверждён</div><h2 id="guide-title">Выберите свою систему</h2></div>
+          <button class="text-button" id="lock-guide" type="button">Закрыть инструкцию ↗</button>
+        </div>
+        <div class="os-grid" role="tablist" aria-label="Выберите операционную систему">
+          <button class="os-option active" role="tab" aria-selected="true" data-os="windows"><span class="os-symbol">⊞</span><span class="os-name">Windows</span><span class="os-detail">Windows 10 / 11</span><span class="os-arrow">↗</span></button>
+          <button class="os-option" role="tab" aria-selected="false" data-os="mac"><span class="os-symbol">◉</span><span class="os-name">macOS</span><span class="os-detail">Apple Silicon / Intel</span><span class="os-arrow">↗</span></button>
+          <button class="os-option" role="tab" aria-selected="false" data-os="linux"><span class="os-symbol">◒</span><span class="os-name">Linux</span><span class="os-detail">Выберите пакет в Releases</span><span class="os-arrow">↗</span></button>
+        </div>
+
+        <div class="guide-panel" id="guide-panel" role="tabpanel"></div>
+
+        <div class="video-card">
+          <div class="play-icon">▶</div><div><strong>Удобнее посмотреть видео?</strong><span>Видеоинструкция появится здесь.</span></div>
+          <a id="video-link" class="video-link disabled" href="#" aria-disabled="true">Скоро <span>↗</span></a>
+        </div>
+      </section>
+
+      <section class="help-row"><span>Не получается подключиться?</span><a id="support-link" href="mailto:support@example.com">Напишите в поддержку <span>↗</span></a></section>
+    </main>
+    <footer><span>DX ACCESS</span><span>Инструкция по настройке · FreeLLMAPI</span></footer>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
